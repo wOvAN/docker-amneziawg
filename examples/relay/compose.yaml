@@ -1,0 +1,58 @@
+# Example: run the AmneziaWG SERVER behind a relay (cascade connection).
+#
+# Use when the ISP blocks the VPN server's IP: peers connect to the relay,
+# the relay forwards UDP packets to the server unmodified (plain DNAT,
+# no decryption, AWG obfuscation is unaffected).
+#
+# Architecture:
+#   peer (client conf Endpoint) ──UDP──► RELAY_IP:CASCADE_PORT
+#        ──DNAT──► VPN_SERVER_IP:51820 (this container)
+#
+# Setup:
+#   1. On the relay host (Ubuntu/Debian, public IPv4):
+#        - edit relay.nft (RELAY_PORT, VPN server IP and port)
+#        - sudo apt install nftables
+#        - sudo cp relay.nft /etc/nftables.conf && sudo systemctl enable --now nftables
+#        - sudo sysctl -w net.ipv4.ip_forward=1   (persist in /etc/sysctl.d/)
+#   2. Here: set SERVERURL to the RELAY's public IP, SERVERPORT to RELAY_PORT,
+#      then `docker compose up -d`. Generated peer configs get
+#      Endpoint = RELAY_IP:RELAY_PORT and connect through the relay.
+#   3. The VPN server host firewall must accept UDP 51820 from the relay
+#      (the peer IPs will NOT arrive — server sees only the relay).
+#
+# Notes:
+#   - Amnezia client: same effect via "Cascade connection" fields in the
+#     server profile (AmneziaVPN >= 5.1.1.10); configs generated here point
+#     at the relay directly, no cascade fields needed.
+#   - Changing SERVERURL/SERVERPORT regenerates all confs; peers must
+#     re-import.
+
+services:
+  amneziawg:
+    image: ghcr.io/wovan/docker-amneziawg:latest
+    container_name: amneziawg-server
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+      # RELAY's public IP and the relayed port — peers connect here,
+      # NOT to this server's IP
+      - SERVERURL=203.0.113.10
+      - SERVERPORT=41820
+      - PEERS=5
+      - PEERDNS=auto
+      - PERSISTENTKEEPALIVE_PEERS=all  #optional
+      - INTERNAL_SUBNET=10.13.13.0
+      - ALLOWEDIPS=0.0.0.0/0,::/0
+      - LOG_CONFS=true
+    volumes:
+      - ./config:/config
+      - /lib/modules:/lib/modules:ro
+    ports:
+      - "51820:51820/udp"   # server's own AWG port; relay DNATs into it
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    restart: always

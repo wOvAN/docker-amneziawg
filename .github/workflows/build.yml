@@ -8,6 +8,10 @@ on:
   schedule:
     - cron: '23 2 * * 1'
 
+concurrency:
+  group: build
+  cancel-in-progress: false
+
 permissions:
   contents: read
   packages: write
@@ -25,8 +29,13 @@ jobs:
           # and the two repos tag independently, so fetch each separately
           TOOLS_TAG=$(curl -s https://api.github.com/repos/amnezia-vpn/amneziawg-tools/releases/latest | jq -r .tag_name)
           GO_TAG=$(curl -s 'https://api.github.com/repos/amnezia-vpn/amneziawg-go/tags?per_page=100' | jq -r '.[].name' | sort -V | tail -1)
+          if [[ -z "${TOOLS_TAG}" || "${TOOLS_TAG}" == "null" || -z "${GO_TAG}" || "${GO_TAG}" == "null" ]]; then
+            echo "Failed to resolve upstream AWG tags" >&2
+            exit 1
+          fi
           echo "tag=${TOOLS_TAG}" >> "${GITHUB_OUTPUT}"
           echo "go_tag=${GO_TAG}" >> "${GITHUB_OUTPUT}"
+          echo "build_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "${GITHUB_OUTPUT}"
 
       - name: Compose image tags
         id: tags
@@ -69,6 +78,7 @@ jobs:
             AWG_RELEASE=${{ steps.awg.outputs.go_tag }}
             AWG_TOOLS_RELEASE=${{ steps.awg.outputs.tag }}
             VERSION=${{ steps.awg.outputs.tag }}
+            BUILD_DATE=${{ steps.awg.outputs.build_date }}
           push: true
           tags: ${{ steps.tags.outputs.ghcr }}
           cache-from: type=gha
@@ -98,6 +108,8 @@ jobs:
             AWG_RELEASE=${{ steps.awg.outputs.go_tag }}
             AWG_TOOLS_RELEASE=${{ steps.awg.outputs.tag }}
             VERSION=${{ steps.awg.outputs.tag }}
+            BUILD_DATE=${{ steps.awg.outputs.build_date }}
           push: true
           tags: ${{ steps.tags.outputs.hub }}
           cache-from: type=gha
+          cache-to: type=gha,mode=max

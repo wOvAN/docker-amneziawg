@@ -241,17 +241,19 @@ if [[ -n "$PEERS" ]]; then
         echo "**** No wg0.conf found (maybe an initial install), generating 1 server and ${PEERS} peer/client confs ****"
         generate_confs
         save_vars
-    elif ! grep -q '^I1' /config/server/awgparams; then
-        # one-time migration: existing awgparams predate the CPS signature
-        echo "**** Adding I1 protocol-imitation signature to awgparams and regenerating confs ****"
-        printf 'I1 = %s\n' "${AWG_I1_CHAIN}" >> /config/server/awgparams
-        generate_confs
-        save_vars
-    elif ! grep -q '^RandomTrailers' /config/server/awgparams; then
-        # one-time migration: existing awgparams predate AWG 3.1. Peers must
-        # re-import their configs, since packet sizes change with trailers
-        echo "**** Adding AWG 3.1 parameters (RandomTrailers, DisableCookies) to awgparams and regenerating confs ****"
-        printf 'RandomTrailers = on\nDisableCookies = on\n' >> /config/server/awgparams
+    elif ! grep -q '^I1' /config/server/awgparams || ! grep -q '^RandomTrailers' /config/server/awgparams; then
+        # one-time migrations: apply every pending param in a single start,
+        # so upgrades from AWG 3.0 do not need a second restart. Peers must
+        # re-import their configs after regeneration.
+        if ! grep -q '^I1' /config/server/awgparams; then
+            echo "**** Adding I1 protocol-imitation signature to awgparams ****"
+            printf 'I1 = %s\n' "${AWG_I1_CHAIN}" >> /config/server/awgparams
+        fi
+        if ! grep -q '^RandomTrailers' /config/server/awgparams; then
+            echo "**** Adding AWG 3.1 parameters (RandomTrailers, DisableCookies) to awgparams ****"
+            printf 'RandomTrailers = on\nDisableCookies = on\n' >> /config/server/awgparams
+        fi
+        echo "**** Regenerating confs with updated awgparams ****"
         generate_confs
         save_vars
     else

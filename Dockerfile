@@ -20,7 +20,6 @@ FROM ghcr.io/linuxserver/baseimage-alpine:3.24
 ARG BUILD_DATE
 ARG VERSION
 LABEL build_version="Linuxserver.io version:- ${VERSION} Build-date:- ${BUILD_DATE}"
-LABEL maintainer="thespad"
 
 # install amneziawg (awg, awg-quick userspace tools and amneziawg-go userspace implementation)
 COPY --from=awg-build /usr/bin/amneziawg-go /usr/bin/amneziawg-go

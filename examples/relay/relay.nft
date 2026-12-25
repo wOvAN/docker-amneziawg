@@ -1,8 +1,12 @@
 #!/usr/sbin/nft -f
-# Relay (cascade) forwarder for AmneziaWG — run on the RELAY host, not the
-# VPN server. Pure DNAT: forwards UDP RELAY_PORT -> VPN_SERVER_IP:VPN_PORT
-# unmodified. The VPN's own encryption/obfuscation is untouched; the relay
-# cannot read the traffic.
+# Relay (cascade) forwarder for AmneziaWG - run on the RELAY host, not the
+# VPN server. Forwards UDP RELAY_PORT -> VPN_SERVER_IP:VPN_PORT unmodified.
+# The VPN's own encryption/obfuscation is untouched; the relay cannot read
+# the traffic.
+#
+# Both DNAT (prerouting) and masquerade (postrouting) are required: the
+# server must see the relay as the peer's source address, otherwise its
+# replies are routed directly to the peer and never return via the relay.
 #
 # Requires IPv4 forwarding:
 #   sysctl -w net.ipv4.ip_forward=1
@@ -24,7 +28,8 @@ table inet awg_relay {
 
   chain postrouting {
     type nat hook postrouting priority srcnat; policy accept;
-    # masquerade return traffic so replies reach the relay, not the peer directly
-    oifname != "lo" ip saddr $VPN_SERVER_IP udp sport $VPN_PORT masquerade
+    # masquerade original-direction traffic to the VPN server; reply
+    # packets are un-NATed by conntrack and do not match this rule
+    oifname != "lo" ip daddr $VPN_SERVER_IP udp dport $VPN_PORT masquerade
   }
 }

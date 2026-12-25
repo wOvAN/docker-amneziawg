@@ -4,6 +4,9 @@ mkdir -p /config/{templates,coredns}
 
 echo "Uname info: $(uname -a)"
 # check for amneziawg kernel module
+if ! capsh --current | grep -q "cap_net_admin"; then
+    echo "**** NET_ADMIN capability is not set; the kernel module probe will fail and the amneziawg-go userspace implementation will be used ****"
+fi
 ip link del dev test 2>/dev/null
 if ip link add dev test type amneziawg; then
     ip link del dev test

@@ -18,7 +18,7 @@ services:
       # Number of peers to generate client configs for
       - PEERS=5
       # - PEERS=peer01,peer02
-      - PEERDNS=auto 
+      - PEERDNS=auto
       # - PEERDNS=1.0.0.1,8.8.8.8
       # Send keepalives every 25s to all peers (or a comma-separated list of peer names, e.g. peer01,peer02)
       - PERSISTENTKEEPALIVE_PEERS=all  #optional

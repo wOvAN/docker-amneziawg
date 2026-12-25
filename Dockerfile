@@ -7,14 +7,14 @@ RUN git clone https://github.com/amnezia-vpn/amneziawg-go.git /awg && \
     go mod download && go mod verify && \
     go build -ldflags '-linkmode external -extldflags "-fno-PIC -static"' -v -o /usr/bin
 
-FROM alpine:3.24 AS awg-tools-build
+FROM alpine:3.25 AS awg-tools-build
 ARG AWG_TOOLS_RELEASE=v3.1.20260812
 RUN apk add --no-cache git build-base linux-headers && \
     git clone https://github.com/amnezia-vpn/amneziawg-tools.git /amneziawg-tools && \
     cd /amneziawg-tools && git checkout ${AWG_TOOLS_RELEASE} && \
     cd src && make
 
-FROM ghcr.io/linuxserver/baseimage-alpine:3.24
+FROM ghcr.io/linuxserver/baseimage-alpine:3.25
 
 # set version label
 ARG BUILD_DATE

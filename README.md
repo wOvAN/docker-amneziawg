@@ -361,6 +361,7 @@ Once registered you can define the dockerfile to use with `-f Dockerfile.aarch64
 
 ## Versions
 
+* **26.12.26:** - Rebase to Alpine 3.25 and linuxserver baseimage-alpine 3.25.
 * **17.08.26:** - **Potentially Breaking Change:** Upgrade to AmneziaWG 3.1. Generated configs now include the new `RandomTrailers` and `DisableCookies` parameters (both enabled, matching the official Amnezia client defaults). Existing installs are migrated automatically on first start, but **existing peers must re-import their configs** to connect.
 * **08.08.26:** - **Potentially Breaking Change:** Replace WireGuard with AmneziaWG (AWG 3.0). The image now ships `awg`/`awg-quick` and the `amneziawg-go` userspace implementation instead of wireguard-tools, and falls back to userspace mode when the amneziawg kernel module is not available (requires `/dev/net/tun`). Generated server and peer confs now include AWG 3.0 obfuscation parameters (Jc/Jmin/Jmax, S1-S4, H1-H4, HeaderProtectionKey, content padding, timings) generated once per server and stored in `/config/server/awgparams`. Existing configs are migrated automatically on first start; peer confs are compatible with the Amnezia VPN clients.
 * **05.07.26:** - Rebase to Alpine 3.24.
